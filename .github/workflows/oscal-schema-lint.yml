@@ -1,0 +1,91 @@
+name: OSCAL schema lint
+
+on:
+  pull_request:
+    paths:
+      - "component-definitions/**/*.json"
+      - ".github/workflows/oscal-schema-lint.yml"
+  push:
+    branches:
+      - develop
+      - main
+    paths:
+      - "component-definitions/**/*.json"
+      - ".github/workflows/oscal-schema-lint.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Match BSI-Bund/Stand-der-Technik-Bibliothek#120 and rh-catalog oscal-schema-lint
+  OSCAL_CLI_VERSION: "3.2.0"
+  OSCAL_CLI_SHA256: "e001b353ee245da6f4ff0ad930c4dfaa88083c63243ca004bd5f5bcef44e8ec8"
+  # BSI overlay lives upstream; fetch published schema from main.
+  BSI_OVERLAY_SCHEMA_URL: "https://raw.githubusercontent.com/BSI-Bund/Stand-der-Technik-Bibliothek/main/documentation/schemas/bsi_oscal_overlay_schema.json"
+
+jobs:
+  validate:
+    name: Validate component-definition JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install oscal-cli
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/oscal-cli.zip" \
+            "https://repo1.maven.org/maven2/dev/metaschema/oscal/oscal-cli-enhanced/${OSCAL_CLI_VERSION}/oscal-cli-enhanced-${OSCAL_CLI_VERSION}-oscal-cli.zip"
+          echo "${OSCAL_CLI_SHA256}  $RUNNER_TEMP/oscal-cli.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/oscal-cli.zip" -d "$RUNNER_TEMP/oscal-cli"
+          echo "$RUNNER_TEMP/oscal-cli/bin" >> "$GITHUB_PATH"
+
+      - name: Validate against NIST OSCAL (oscal-cli)
+        run: |
+          mapfile -d '' files < <(find component-definitions -name 'component-definition.json' -print0)
+          if [[ ${#files[@]} -eq 0 ]]; then
+            echo "No component-definition.json under component-definitions/"
+            exit 1
+          fi
+          for f in "${files[@]}"; do
+            echo "::group::oscal-cli validate $f"
+            oscal-cli validate "$f"
+            echo "::endgroup::"
+          done
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install check-jsonschema
+        run: pip install --disable-pip-version-check "check-jsonschema==0.40.0"
+
+      - name: Fetch BSI OSCAL overlay schema
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/bsi_oscal_overlay_schema.json" "$BSI_OVERLAY_SCHEMA_URL"
+          python - <<'PY'
+          import json, os, pathlib
+          path = pathlib.Path(os.environ["RUNNER_TEMP"]) / "bsi_oscal_overlay_schema.json"
+          data = json.loads(path.read_text(encoding="utf-8"))
+          print(f"Loaded overlay schema: {data.get('$id', path.name)}")
+          PY
+
+      - name: Validate against BSI overlay schema
+        run: |
+          mapfile -d '' files < <(find component-definitions -name 'component-definition.json' -print0)
+          for f in "${files[@]}"; do
+            echo "::group::check-jsonschema (BSI overlay) $f"
+            check-jsonschema --schemafile "$RUNNER_TEMP/bsi_oscal_overlay_schema.json" "$f"
+            echo "::endgroup::"
+          done

@@ -4,6 +4,13 @@ compliance-trestle repository for agile authoring of component-definition
 
 Prerequisite: [component-definition template](https://github.com/IBM/compliance-trestle-template-component-definition) has been used to create repo for [agile authoring](https://github.com/IBM/compliance-trestle-agile-authoring).
 
+##### Schema lint
+
+[`.github/workflows/oscal-schema-lint.yml`](.github/workflows/oscal-schema-lint.yml) runs on PRs/pushes that touch `component-definitions/**/*.json` (and on manual dispatch). It validates each `component-definition.json` with:
+
+1. **NIST OSCAL** via [`oscal-cli`](https://github.com/metaschema-framework/oscal-cli) (same approach as [BSI-Bund/Stand-der-Technik-Bibliothek#120](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek/pull/120) and the catalog tip repo)
+2. **BSI overlay** via [`check-jsonschema`](https://github.com/python-jsonschema/check-jsonschema) against [`bsi_oscal_overlay_schema.json`](https://github.com/BSI-Bund/Stand-der-Technik-Bibliothek/blob/main/documentation/schemas/bsi_oscal_overlay_schema.json) from upstream `main`
+
 ______________________________________________________________________
 
 We are a Cloud Native Computing Foundation sandbox project.
