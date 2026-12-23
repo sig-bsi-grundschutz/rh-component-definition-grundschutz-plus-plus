@@ -3,9 +3,16 @@
     "uuid": "4a30fff1-04c2-47c6-b531-51996c11e135",
     "metadata": {
       "title": "Grundschutz++ - Red Hat Enterprise Linux 9",
-      "last-modified": "2026-10-16T16:11:23.253+00:00",
+      "last-modified": "2026-10-16T16:11:23Z",
       "version": "0.1.0",
-      "oscal-version": "1.2.1"
+      "oscal-version": "1.2.1",
+      "document-ids": [
+        {
+          "scheme": "https://www.ietf.org/rfc/rfc9562",
+          "identifier": "ffaff8d0-42ce-4c63-b016-62a31a5cabba"
+        }
+      ],
+      "remarks": "Komponentendefinition für Red Hat Enterprise Linux 9 als Server-Host gegenüber dem Profil gs-plusplus-rhel-host (Grundschutz++). Beschreibt die technische Umsetzung der ausgewählten Anforderungen am Betriebssystem; keine eigenständige Anforderungsauswahl."
     },
     "components": [
       {
