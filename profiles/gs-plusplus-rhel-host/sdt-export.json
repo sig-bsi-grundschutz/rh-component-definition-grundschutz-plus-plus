@@ -1,0 +1,8 @@
+{
+  "description": "Export-only knobs that cannot live in trestle profile.json (trestle keeps imports.href as trestle://…). Identity, creator, and BSI props live in profile.json metadata; export_sdt_profile.py reads those and rewrites import + back-matter here.",
+  "export_filename": "gs-plusplus-rhel-host-profile.json",
+  "catalog_resource_uuid": "aaa8fc01-90b1-4d8a-8f68-2b0ccd8d8c61",
+  "notes": {
+    "path": "SdT library layout expects control_layer/<Produkt>/sources/profiles/<Name>-profile.json; this export only produces the JSON shape."
+  }
+}
